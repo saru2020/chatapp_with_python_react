@@ -1,0 +1,106 @@
+# ---- OS / Editor ----
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+.cursor/
+
+# ---- Root env/config ----
+.env
+.env.local
+.env.*.local
+.envrc
+.python-version
+
+# ---- Logs ----
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- Python (backend) ----
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+backend/build/
+backend/dist/
+backend/eggs/
+backend/.eggs/
+backend/parts/
+backend/sdist/
+backend/var/
+backend/wheels/
+backend/share/python-wheels/
+backend/*.egg-info/
+backend/.installed.cfg
+backend/*.egg
+MANIFEST
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+backend/.venv/
+backend/venv/
+backend/env/
+
+# Py test/coverage/cache
+.pytest_cache/
+backend/.pytest_cache/
+.coverage
+.coverage.*
+backend/.coverage
+backend/.coverage.*
+htmlcov/
+coverage/
+coverage.xml
+.cache/
+backend/.cache/
+
+# Type checker / linters
+.mypy_cache/
+backend/.mypy_cache/
+.ruff_cache/
+backend/.ruff_cache/
+.pyre/
+.pytype/
+
+# ---- Node / Frontend ----
+frontend/node_modules/
+node_modules/
+
+# Vite / build outputs
+frontend/dist/
+dist/
+frontend/.vite/
+
+# Frontend env files
+frontend/.env
+frontend/.env.local
+frontend/.env.*.local
+
+# Tooling caches
+.eslintcache
+.parcel-cache
+.pnpm-store/
+.turbo/
+
+# Hosting providers
+.vercel/
+.netlify/
+
+# ---- Misc ----
+*.bak
+*.tmp
+*.temp
+*.orig
+
+# ---- Local scripts/output ----
+start.sh.log
