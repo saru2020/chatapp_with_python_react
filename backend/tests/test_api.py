@@ -45,6 +45,7 @@ def test_websocket_rejects_a_missing_username(client, query):
 
 
 def test_websocket_closes_for_an_unknown_room(client):
+	create_room(client)
 	with client.websocket_connect("/ws/missing?username=alice") as alice:
 		with pytest.raises(WebSocketDisconnect) as closed:
 			alice.receive_json()
