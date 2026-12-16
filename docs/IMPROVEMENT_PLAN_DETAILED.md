@@ -1,25 +1,26 @@
 # Improvement plan (detailed)
 
-*Read time: 14 mins*
+*Read time: 17 mins*
 
 For `main` at [52283f4](https://github.com/saru2020/chatapp_with_python_react/tree/52283f4329fee1686317c5ac17805e388526938c) (2025-09-15), written on 2026-12-16. Short version: [IMPROVEMENT_PLAN.md](IMPROVEMENT_PLAN.md). Evidence: [detailed analysis](PROJECT_ANALYSIS_DETAILED.md).
 
-Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term. Five items have pull requests and part of IMP-16 is done in the same change as this plan. No two of those pull requests change the same file, so they merge in any order; once IMP-05 is on `main`, CI also runs the tests from IMP-04.
+Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term. Five items have pull requests and part of IMP-16 is done in the same change as this plan. No two of those pull requests change the same file, so they merge cleanly in any order. Merging IMP-05 first gives the others a CI run: GitHub takes a pull request's workflows from its merge commit and starts no run when `main` changes, so a pull request opened before IMP-05 is on `main`, #1 included, is checked only after it is updated. From then on, CI also runs the tests from IMP-04.
 
 | ID | Item | Priority | Group | Effort | Status |
 |-|-|-|-|-|-|
 | IMP-01 | Bind the dev servers to localhost | P0 | Security | S | Addressed in PR-PLACEHOLDER(fix/dev-servers-localhost) |
 | IMP-02 | Update Vite within 5.x | P0 | Security | S | Addressed in [#1](https://github.com/saru2020/chatapp_with_python_react/pull/1) |
+| IMP-07 | Vite major upgrade | P0 | Security | M | Proposed |
 | IMP-03 | Report lost connections, keep the name in a room | P1 | Fixes | S | Addressed in PR-PLACEHOLDER(fix/frontend-connection-handling) |
 | IMP-04 | Backend tests | P1 | Testing | S | Addressed in PR-PLACEHOLDER(test/backend-rooms) |
 | IMP-05 | CI | P1 | Infrastructure | S | Addressed in PR-PLACEHOLDER(ci/add-checks) |
 | IMP-06 | Python 3.11 or newer, current FastAPI and uvicorn | P1 | Upgrades | S | Proposed |
-| IMP-07 | Vite major upgrade | P1 | Upgrades | M | Proposed |
 | IMP-08 | Backend disconnect and input handling | P2 | Fixes | S | Proposed |
 | IMP-09 | Lint and type-check scripts | P2 | Developer experience | S | Proposed |
 | IMP-10 | Frontend tests | P2 | Testing | M | Proposed |
 | IMP-11 | Turn on Dependabot alerts | P2 | Security | S | Proposed |
 | IMP-12 | Make `start.sh` portable and repeatable | P2 | Developer experience | S | Proposed |
+| IMP-17 | Stop one stuck member from stalling a room | P2 | Fixes | S | Proposed |
 | IMP-13 | React 19 and TypeScript 5.9 | P3 | Upgrades | M | Proposed |
 | IMP-14 | Frontend tidy-ups | P3 | Fixes | S | Proposed |
 | IMP-15 | Identity, room lifecycle and scaling | P3 | Enhancements | L | Proposed |
@@ -29,9 +30,9 @@ Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term.
 
 ### IMP-01, P0: Bind the dev servers to localhost
 
-- Problem and evidence: `start.sh:19` starts uvicorn with `--host 0.0.0.0`, and `start.sh:31` (`npm run dev -- --host`) and `vite.config.ts:8` (`host: true`) make Vite listen on every interface. Anyone on the same network can list rooms, read messages, post under any name and reach the Vite dev server. Access from another device never worked, because the page calls `http://localhost:8000` and CORS allows only localhost origins. See [Security](PROJECT_ANALYSIS_DETAILED.md#security).
+- Problem and evidence: `start.sh:19` starts uvicorn with `--host 0.0.0.0`, and `start.sh:31` (`npm run dev -- --host`) and `vite.config.ts:8` (`host: true`) make Vite listen on every interface. Anyone on the same network can list rooms, read messages, post under any name, stall any room (IMP-17) and reach the Vite dev server. That is the condition for GHSA-p4f5-76q4-ffq7 (critical): per the advisory, requests to a Vite dev server exposed with `--host` or `server.host` can run code on the machine, and no Vite 5 release fixes it (IMP-07). Access from another device never worked, because the page calls `http://localhost:8000` and CORS allows only localhost origins. See [Security](PROJECT_ANALYSIS_DETAILED.md#security).
 - Proposed change: `--host 127.0.0.1` for uvicorn, no `--host` for Vite, and `host: '127.0.0.1'` in `vite.config.ts`.
-- Benefit: the chat and the dev server are reachable from the machine only.
+- Benefit: the chat and the dev server are reachable from the machine only, which takes Vite out of the advisory's condition until IMP-07 is done.
 - Effort: S. Risk: low; LAN use would also need a configurable API URL (IMP-14) and more CORS origins.
 - Dependencies: none.
 - Acceptance criteria: after `./start.sh`, both ports listen on 127.0.0.1 only, `http://localhost:5173` and `http://127.0.0.1:5173` load, and the machine's LAN address refuses ports 8000 and 5173.
@@ -39,13 +40,24 @@ Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term.
 
 ### IMP-02, P0: Update Vite within 5.x
 
-- Problem and evidence: Vite 5.4.6 returned a file from outside the project for `?import&raw??` and sent `Access-Control-Allow-Origin: *` to any origin. npm audit reports 10 findings, 6 high, all in dev dependencies.
+- Problem and evidence: Vite 5.4.6 returned a file from outside the project for `?import&raw??` and sent `Access-Control-Allow-Origin: *` to any origin. npm audit reports 10 findings (1 critical, 5 high), all in dev dependencies.
 - Proposed change: Vite 5.4.21, the last 5.x release, plus `npm audit fix` for in-range transitive updates (Rollup, PostCSS, nanoid, browserslist, Babel).
-- Benefit: closes the file read and the cross-origin read without a major upgrade.
+- Benefit: closes the file read and the cross-origin read without a major upgrade. It does not fix GHSA-p4f5-76q4-ffq7, which affects every 5.x release; that needs IMP-07, and IMP-01 until then.
 - Effort: S. Risk: low; `npm ci` and the build pass.
 - Dependencies: none.
-- Acceptance criteria: npm audit drops to 3 findings, which need IMP-07.
+- Acceptance criteria: npm audit drops to 3 findings (1 critical, 2 moderate), which need IMP-07.
 - Status: Addressed in [#1](https://github.com/saru2020/chatapp_with_python_react/pull/1).
+
+### IMP-07, P0: Vite major upgrade
+
+- Problem and evidence: GHSA-p4f5-76q4-ffq7 (CVE-2026-140097, critical, published on 2026-12-16) covers Vite 4.0.0 up to 6.4.6, so every 5.x release is affected, 5.4.21 included, and the 5.x line ended with 5.4.21 on 2025-10-20. The first patched releases are 6.4.6, 7.3.8, 8.1.7 and 8.3.7; 8.4.4 is not affected. After #1, npm audit reports 3 dev-only findings (1 critical, 2 moderate) and suggests Vite 8.4.4; @vitejs/plugin-react 4.x ended with 4.7.0. See [Security](PROJECT_ANALYSIS_DETAILED.md#security).
+- Proposed change: `npm install -D -E vite@8.4.4 @vitejs/plugin-react@6.3.1`, raise the README minimum to Node.js 22.12 (Vite 8 needs `^20.19.0` or `>=22.12.0`, and Node.js 20 has reached end of life), and move the CI matrix to Node.js 22 and 24. If Node.js 18 has to keep working for now, Vite 6.4.6 with @vitejs/plugin-react 4.7.0 is the smallest patched step.
+- Breaking changes and migration: Vite 8 no longer supports Node.js 18. `vite.config.ts` uses only `plugins`, `server.port` and `server.host`; check the Vite 6, 7 and 8 migration guides for those. In scratch copies on top of #1, both options passed `tsc --noEmit` and `npm run build` on Node.js 22.15.0 (bundle 143.75 kB with Vite 8.4.4, 147.20 kB with Vite 6.4.6), npm audit reported 0 findings, and a dev server on 127.0.0.1 served the page and its modules. Vite 6.4.6 did the same on Node.js 18.20.8. The chat itself was not tried in a browser.
+- Benefit: fixes GHSA-p4f5-76q4-ffq7 and clears the other remaining advisories.
+- Effort: M; S for the Vite 6.4.6 step. Risk: medium for dev server behaviour, lowered by IMP-10 and a manual check.
+- Dependencies: #1 merged first, as both change `package-lock.json`; IMP-05.
+- Acceptance criteria: npm audit reports 0; CI passes on the chosen Node.js versions; `npm run dev` serves a working chat.
+- Status: Proposed.
 
 ### IMP-11, P2: Turn on Dependabot alerts
 
@@ -79,6 +91,16 @@ Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term.
 - Acceptance criteria: tests show that a binary frame leads to "<name> left" for the others and that a blank room name gets 422.
 - Status: Proposed.
 
+### IMP-17, P2: Stop one stuck member from stalling a room
+
+- Problem and evidence: `broadcast` awaits each send in turn (`rooms.py:51-55`). With a raw socket that joined and never read, the other member stopped receiving after 9 of 200 messages of 64 KiB (18 in a second run) and got nothing for 75 seconds; uvicorn closed the sender's connection on a keepalive timeout instead of the stuck one, and the room moved only when the stuck socket closed. On `main` anyone on the network can do this to any room (IMP-01). See [Performance and scalability](PROJECT_ANALYSIS_DETAILED.md#performance-and-scalability).
+- Proposed change: send to the members concurrently, each send with a timeout of a few seconds (`asyncio.wait_for`), and close and remove a member whose send times out; or give each member a bounded queue drained by its own task.
+- Benefit: one stuck client cannot stop a room or get other members disconnected.
+- Effort: S. Risk: low; a member on a very slow link is dropped.
+- Dependencies: IMP-04, to add tests.
+- Acceptance criteria: a `RoomManager` test with a member whose send never completes shows `broadcast` returning within the timeout and that member removed; with the raw socket above, the other member gets all 200 messages.
+- Status: Proposed.
+
 ### IMP-14, P3: Frontend tidy-ups
 
 - Problem and evidence: Leave is a submit button inside the message form (`ChatRoom.tsx:63`), which in jsdom sent the typed text before leaving; an empty `<div>` sits in the form (`ChatRoom.tsx:64-66`); the `Room` type is declared three times and the backend address twice; the room list is polled every two seconds while in a room (`App.tsx:35-41`); the message list only grows.
@@ -98,7 +120,7 @@ Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term.
 - Benefit: the room and broadcast protocol is checked in under a second, which IMP-06 and IMP-08 need.
 - Effort: S. Risk: none; no runtime file changes.
 - Dependencies: none.
-- Acceptance criteria: 15 tests pass on Python 3.10 and 3.14, and each of six deliberate bugs (blank names accepted, failed sockets kept, leave not recorded, wrong close code, join or left message dropped) makes a test fail.
+- Acceptance criteria: 15 tests pass on Python 3.10 and 3.14, and each of 15 deliberate bugs, such as blank names accepted, failed sockets kept, the wrong room returned for an unknown id, or a join or left message dropped, makes a test fail.
 - Status: Addressed in PR-PLACEHOLDER(test/backend-rooms).
 
 ### IMP-10, P2: Frontend tests
@@ -115,7 +137,7 @@ Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term.
 
 ### IMP-05, P1: CI
 
-- Problem and evidence: the repository has no workflows and has never had a run ([Tooling and delivery](PROJECT_ANALYSIS_DETAILED.md#tooling-and-delivery)).
+- Problem and evidence: `main` at 52283f4 has no workflows ([Tooling and delivery](PROJECT_ANALYSIS_DETAILED.md#tooling-and-delivery)).
 - Proposed change: one GitHub Actions workflow on pull requests and pushes to `main`, read-only token, 10-minute timeout, superseded runs cancelled: `npm ci`, `tsc --noEmit` and `npm run build` on Node.js 18 and 22; backend install and import on Python 3.10 and 3.14, plus the tests when `backend/tests` exists.
 - Benefit: every change is built and tested before merge.
 - Effort: S. Risk: none; it deploys nothing.
@@ -130,28 +152,17 @@ Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term.
 - Problem and evidence: the README minimum, Python 3.10, reached end of life on 2026-10-01. fastapi 0.115.0 caps Starlette below 0.39, and Starlette 0.38.6 has seven advisories that this code does not reach; uvicorn 0.30.6 uses the deprecated websockets legacy API. fastapi 0.168.1 and uvicorn 0.58.0 need Python 3.11; the newest releases that still allow 3.10 are fastapi 0.162.5 and uvicorn 0.54.0. See [Tech stack](PROJECT_ANALYSIS_DETAILED.md#tech-stack).
 - Proposed change: pin `fastapi==0.168.1` and `uvicorn[standard]==0.58.0`, raise the README minimum to Python 3.11, and move the CI matrix to 3.11 and 3.14. A constraints file for the transitive packages would also make installs repeatable.
 - Breaking changes and migration: Python 3.10 is no longer supported, and Starlette moves to 1.x. In a scratch environment the 15 tests from IMP-04 passed unchanged on Python 3.11 and 3.14 with fastapi 0.168.1, uvicorn 0.58.0 and Starlette 1.10.0. After the bump, reinstall, run the tests and chat in two browser tabs once.
-- Benefit: supported runtime, no Starlette advisories, no deprecation warnings at start.
+- Benefit: a supported runtime and no Starlette advisories.
 - Effort: S. Risk: low with the tests in place.
 - Dependencies: IMP-04; IMP-05 for the matrix.
 - Acceptance criteria: the tests pass in CI on 3.11 and 3.14, and pip-audit reports no Starlette advisory.
-- Status: Proposed.
-
-### IMP-07, P1: Vite major upgrade
-
-- Problem and evidence: after #1, npm audit reports 3 dev-only findings (1 high) whose suggested fix is Vite 8.4.4; the 5.x line ended with 5.4.21 on 2025-10-20 and @vitejs/plugin-react 4.x with 4.7.0. See [Security](PROJECT_ANALYSIS_DETAILED.md#security).
-- Proposed change: `npm install -D -E vite@8.4.4 @vitejs/plugin-react@6.3.1`, raise the README minimum to Node.js 22.12 (Vite 8 needs `^20.19.0` or `>=22.12.0`, and Node.js 20 has reached end of life), and move the CI matrix to Node.js 22 and 24.
-- Breaking changes and migration: Node.js 18 is no longer supported. `vite.config.ts` uses only `plugins`, `server.port` and `server.host`; check the Vite 6, 7 and 8 migration guides for those. In a scratch copy on Node.js 22.15.0, `tsc --noEmit` and `npm run build` passed with Vite 8.4.4 (bundle 143.75 kB) and npm audit reported 0 findings; the dev server was not tried.
-- Benefit: no known advisories and a supported Vite line.
-- Effort: M. Risk: medium for dev server behaviour, lowered by IMP-10 and a manual check.
-- Dependencies: #1 merged first; IMP-05.
-- Acceptance criteria: npm audit reports 0; CI passes on the new Node.js versions; `npm run dev` serves a working chat.
 - Status: Proposed.
 
 ### IMP-13, P3: React 19 and TypeScript 5.9
 
 - Problem and evidence: React 18.3.1 has had no active support since 2024-12-05; React 19.3.1 is current. TypeScript is 5.6.2; 5.9.3 is the last 5.x release and 7.0.2 a new major.
 - Proposed change: react, react-dom 19.3.1 and their types 19.3.4 and 19.3.0; TypeScript 5.9.3; TypeScript 7 later and separately.
-- Breaking changes and migration: in a scratch copy on top of IMP-07, `tsc --noEmit` and the build passed with React 19.3.1 and its types, and the bundle grew from 143.75 kB to 222.46 kB (69.69 kB gzipped). The behaviour was not checked.
+- Breaking changes and migration: in a scratch copy on top of Vite 8.4.4 from IMP-07, `tsc --noEmit` and the build passed with React 19.3.1 and its types, and the bundle grew from 143.75 kB to 222.46 kB (69.69 kB gzipped). The behaviour was not checked.
 - Benefit: supported React line and current types.
 - Effort: M. Risk: medium without frontend tests.
 - Dependencies: IMP-07 and IMP-10.
@@ -210,6 +221,6 @@ There are no open issues; none had been opened by 2026-12-16. There were no pull
 
 ## Suggested order
 
-1. Quick wins: merge [#1](https://github.com/saru2020/chatapp_with_python_react/pull/1) and the pull requests for IMP-01, IMP-03, IMP-04 and IMP-05 in any order; turn on Dependabot alerts (IMP-11); add the linters (IMP-09).
-2. Next: IMP-06, then IMP-07, then frontend tests on the new toolchain (IMP-10), then IMP-08 and IMP-12.
+1. Quick wins: merge the pull request for IMP-05 first, so the others get CI runs, then the one for IMP-01 together with [#1](https://github.com/saru2020/chatapp_with_python_react/pull/1), as each closes what the other leaves open, then those for IMP-03 and IMP-04; turn on Dependabot alerts (IMP-11); add the linters (IMP-09).
+2. Next: IMP-07 straight after, because no Vite 5 release fixes GHSA-p4f5-76q4-ffq7 and IMP-01 only removes the exposure it needs; then IMP-06, frontend tests on the new toolchain (IMP-10), IMP-08, IMP-17 and IMP-12.
 3. Later: IMP-13, IMP-14 and the licence in IMP-16; IMP-15 only if the project grows beyond a demo.
