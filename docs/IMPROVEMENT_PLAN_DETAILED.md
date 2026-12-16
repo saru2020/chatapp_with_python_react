@@ -8,12 +8,12 @@ Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term.
 
 | ID | Item | Priority | Group | Effort | Status |
 |-|-|-|-|-|-|
-| IMP-01 | Bind the dev servers to localhost | P0 | Security | S | Addressed in PR-PLACEHOLDER(fix/dev-servers-localhost) |
+| IMP-01 | Bind the dev servers to localhost | P0 | Security | S | Addressed in [#4](https://github.com/saru2020/chatapp_with_python_react/pull/4) |
 | IMP-02 | Update Vite within 5.x | P0 | Security | S | Addressed in [#1](https://github.com/saru2020/chatapp_with_python_react/pull/1) |
 | IMP-07 | Vite major upgrade | P0 | Security | M | Proposed |
-| IMP-03 | Report lost connections, keep the name in a room | P1 | Fixes | S | Addressed in PR-PLACEHOLDER(fix/frontend-connection-handling) |
-| IMP-04 | Backend tests | P1 | Testing | S | Addressed in PR-PLACEHOLDER(test/backend-rooms) |
-| IMP-05 | CI | P1 | Infrastructure | S | Addressed in PR-PLACEHOLDER(ci/add-checks) |
+| IMP-03 | Report lost connections, keep the name in a room | P1 | Fixes | S | Addressed in [#5](https://github.com/saru2020/chatapp_with_python_react/pull/5) |
+| IMP-04 | Backend tests | P1 | Testing | S | Addressed in [#3](https://github.com/saru2020/chatapp_with_python_react/pull/3) |
+| IMP-05 | CI | P1 | Infrastructure | S | Addressed in [#2](https://github.com/saru2020/chatapp_with_python_react/pull/2) |
 | IMP-06 | Python 3.11 or newer, current FastAPI and uvicorn | P1 | Upgrades | S | Proposed |
 | IMP-08 | Backend disconnect and input handling | P2 | Fixes | S | Proposed |
 | IMP-09 | Lint and type-check scripts | P2 | Developer experience | S | Proposed |
@@ -36,7 +36,7 @@ Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term.
 - Effort: S. Risk: low; LAN use would also need a configurable API URL (IMP-14) and more CORS origins.
 - Dependencies: none.
 - Acceptance criteria: after `./start.sh`, both ports listen on 127.0.0.1 only, `http://localhost:5173` and `http://127.0.0.1:5173` load, and the machine's LAN address refuses ports 8000 and 5173.
-- Status: Addressed in PR-PLACEHOLDER(fix/dev-servers-localhost).
+- Status: Addressed in [#4](https://github.com/saru2020/chatapp_with_python_react/pull/4).
 
 ### IMP-02, P0: Update Vite within 5.x
 
@@ -79,7 +79,7 @@ Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term.
 - Effort: S. Risk: low; the name can no longer be changed inside a room, only in the lobby.
 - Dependencies: none.
 - Acceptance criteria: in a jsdom run, five scenarios that fail on `main` pass and a StrictMode remount adds no notice; against a running backend, stopping it shows both notices.
-- Status: Addressed in PR-PLACEHOLDER(fix/frontend-connection-handling).
+- Status: Addressed in [#5](https://github.com/saru2020/chatapp_with_python_react/pull/5).
 
 ### IMP-08, P2: Backend disconnect and input handling
 
@@ -121,7 +121,7 @@ Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term.
 - Effort: S. Risk: none; no runtime file changes.
 - Dependencies: none.
 - Acceptance criteria: 15 tests pass on Python 3.10 and 3.14, and each of 15 deliberate bugs, such as blank names accepted, failed sockets kept, the wrong room returned for an unknown id, or a join or left message dropped, makes a test fail.
-- Status: Addressed in PR-PLACEHOLDER(test/backend-rooms).
+- Status: Addressed in [#3](https://github.com/saru2020/chatapp_with_python_react/pull/3).
 
 ### IMP-10, P2: Frontend tests
 
@@ -143,7 +143,7 @@ Priorities: P0 critical or security, P1 high value, P2 worthwhile, P3 long term.
 - Effort: S. Risk: none; it deploys nothing.
 - Dependencies: none; it passes with or without IMP-04.
 - Acceptance criteria: actionlint is clean and all four jobs pass on the pull request.
-- Status: Addressed in PR-PLACEHOLDER(ci/add-checks).
+- Status: Addressed in [#2](https://github.com/saru2020/chatapp_with_python_react/pull/2).
 
 ## Upgrades
 
