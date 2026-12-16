@@ -12,24 +12,34 @@ export default function App() {
   const [rooms, setRooms] = useState<Room[]>([])
   const [username, setUsername] = useState('')
   const [activeRoom, setActiveRoom] = useState<Room | null>(null)
+  const [serverDown, setServerDown] = useState(false)
   const pollTimer = useRef<number | null>(null)
 
   const canJoin = useMemo(() => username.trim().length > 0, [username])
 
   async function loadRooms() {
-    const res = await fetch(`${API_BASE}/rooms`)
-    const data = await res.json()
-    setRooms(data)
+    try {
+      const res = await fetch(`${API_BASE}/rooms`)
+      if (!res.ok) throw new Error(`GET /rooms returned ${res.status}`)
+      setRooms(await res.json())
+      setServerDown(false)
+    } catch {
+      setServerDown(true)
+    }
   }
 
   async function createRoom(name: string) {
-    const res = await fetch(`${API_BASE}/rooms`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name }),
-    })
-    if (!res.ok) return
-    await loadRooms()
+    try {
+      const res = await fetch(`${API_BASE}/rooms`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name }),
+      })
+      if (!res.ok) return
+      await loadRooms()
+    } catch {
+      setServerDown(true)
+    }
   }
 
   useEffect(() => {
@@ -43,12 +53,13 @@ export default function App() {
   return (
     <div style={{ maxWidth: 960, margin: '0 auto', padding: 16, fontFamily: 'system-ui, sans-serif' }}>
       <h1>Realtime Chat</h1>
-      <UsernameInput value={username} onChange={setUsername} />
 
       {activeRoom ? (
-        <ChatRoom room={activeRoom} username={username} onLeave={() => setActiveRoom(null)} />
+        <ChatRoom room={activeRoom} username={username.trim()} onLeave={() => setActiveRoom(null)} />
       ) : (
         <>
+          <UsernameInput value={username} onChange={setUsername} />
+          {serverDown && <p role="alert" style={{ color: '#b00020' }}>Cannot reach the chat server at {API_BASE}.</p>}
           <CreateRoomForm onCreate={createRoom} />
           <RoomList rooms={rooms} onJoin={(room) => canJoin && setActiveRoom(room)} canJoin={canJoin} />
         </>

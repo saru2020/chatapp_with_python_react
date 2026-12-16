@@ -23,9 +23,12 @@ export function ChatRoom({ room, username, onLeave }: { room: Room; username: st
         // ignore malformed
       }
     }
-    ws.onclose = () => {}
+    ws.onclose = () => {
+      setMessages((prev) => [...prev, { system: true, message: 'Disconnected from the server' }])
+    }
 
     return () => {
+      ws.onclose = null
       ws.close()
     }
   }, [room.id, username])
