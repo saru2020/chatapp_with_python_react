@@ -10,7 +10,7 @@ The FastAPI backend (`backend/app`) keeps rooms and sockets in memory and relays
 
 It is about 320 lines of code in one commit and works as described: the backend ran on Python 3.9, 3.10, 3.13 and 3.14, and the frontend built on Node.js 18, 22 and 24. The top three risks:
 
-1. Both dev servers listen on every network interface, so anyone on the network can read and post in any room and, through the critical Vite advisory GHSA-p4f5-76q4-ffq7, run code on the machine. No Vite 5 release fixes it, including 5.4.21 in [#1](https://github.com/saru2020/chatapp_with_python_react/pull/1). PR-PLACEHOLDER(fix/dev-servers-localhost) binds both to localhost; a Vite major upgrade fixes the flaw.
+1. Both dev servers listen on every network interface, so anyone on the network can read and post in any room and, through critical advisory GHSA-p4f5-76q4-ffq7, run code. [#1](https://github.com/saru2020/chatapp_with_python_react/pull/1) stops Vite 5.4.6 serving files outside the project to any site, but no Vite 5 release fixes the advisory. PR-PLACEHOLDER(fix/dev-servers-localhost) binds both to localhost; a Vite major upgrade fixes the flaw.
 2. The stack is dated: FastAPI 0.115 pins an old Starlette, and the README minimums, Python 3.10 and Node.js 18, are past end of life.
 3. There were no tests or CI, and the page gave no sign of a lost connection. Addressed in PR-PLACEHOLDER(test/backend-rooms), PR-PLACEHOLDER(ci/add-checks) and PR-PLACEHOLDER(fix/frontend-connection-handling).
 
