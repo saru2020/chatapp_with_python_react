@@ -16,7 +16,7 @@ pip install -r "$BACKEND_DIR/requirements.txt" >/dev/null
 # Launch backend (ensure working directory is backend so 'app' is importable)
 (
 	cd "$BACKEND_DIR"
-	uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+	uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ) &
 BACKEND_PID=$!
 
@@ -28,7 +28,7 @@ if [ ! -d node_modules ]; then
 	npm install --silent
 fi
 
-( npm run dev -- --host ) &
+( npm run dev ) &
 FRONTEND_PID=$!
 
 cd "$SCRIPT_DIR"
